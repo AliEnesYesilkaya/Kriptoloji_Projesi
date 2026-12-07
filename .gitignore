@@ -1,0 +1,29 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE and OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Test and benchmark artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+*.pcap
+*.pcapng
+!Captures/*.pcapng
+!Documentation/*.pcapng
+
+# Secrets (never commit real environment files)
+.env
