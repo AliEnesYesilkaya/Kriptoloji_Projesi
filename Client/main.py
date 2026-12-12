@@ -1,12 +1,11 @@
 
-from Client.ui import ClientApp
+from Client.ui.main_window import MainWindow
 
 
 def main():
-    app = ClientApp()
+    app = MainWindow()
     app.mainloop()
 
 
 if __name__ == "__main__":
     main()
-
