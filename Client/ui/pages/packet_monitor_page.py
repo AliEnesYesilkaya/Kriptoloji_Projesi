@@ -1,4 +1,3 @@
-
 import customtkinter as ctk
 
 from Client.ui.base_page import BasePage
@@ -9,94 +8,264 @@ class PacketMonitorPage(BasePage):
     def __init__(self, parent, colors):
         super().__init__(parent, colors)
 
-        self.create_packet_interface()
+        self.root = self.winfo_toplevel()
 
-    def create_packet_interface(self):
+        self.filter_source = ctk.StringVar(
+            value="Tüm kaynaklar"
+        )
+
+        self.filter_type = ctk.StringVar(
+            value="Tüm türler"
+        )
+
+        self._build()
+        self.refresh()
+
+    def _build(self):
 
         filters = self.create_card(
             self,
-            "PAKET FILTRELEME"
+            "PAKET FİLTRELEME"
         )
 
-        filters.pack(fill="x", pady=(0, 15))
+        filters.pack(
+            fill="x",
+            pady=(0, 12)
+        )
 
-        filter_row = ctk.CTkFrame(
+        row = ctk.CTkFrame(
             filters,
             fg_color="transparent"
         )
 
-        filter_row.pack(fill="x", padx=15, pady=10)
+        row.pack(
+            fill="x",
+            padx=12,
+            pady=10
+        )
 
         ctk.CTkComboBox(
-            filter_row,
-            values=["Tum paketler", "CLIENT-01", "CLIENT-02", "SERVER"],
+            row,
+            values=[
+                "Tüm kaynaklar",
+                "CLIENT-01",
+                "CLIENT-02",
+                "SERVER"
+            ],
+            variable=self.filter_source,
+            command=lambda _: self.refresh(),
             width=180
-        ).pack(side="left", padx=5)
+        ).pack(
+            side="left",
+            padx=5
+        )
 
         ctk.CTkComboBox(
-            filter_row,
-            values=["Tum turler", "Metin", "PDF", "Anahtar degisimi"],
-            width=180
-        ).pack(side="left", padx=5)
+            row,
+            values=[
+                "Tüm türler",
+                "TEXT",
+                "PDF_START",
+                "PDF_CHUNK",
+                "PDF_END",
+                "HANDSHAKE",
+                "ACK",
+                "ERROR"
+            ],
+            variable=self.filter_type,
+            command=lambda _: self.refresh(),
+            width=190
+        ).pack(
+            side="left",
+            padx=5
+        )
 
-        ctk.CTkComboBox(
-            filter_row,
-            values=["Tum modlar", "Guvenli", "Guvensiz"],
-            width=150
-        ).pack(side="left", padx=5)
+        ctk.CTkButton(
+            row,
+            text="YENİLE",
+            command=self.refresh,
+            width=100
+        ).pack(
+            side="left",
+            padx=5
+        )
+
+        ctk.CTkButton(
+            row,
+            text="LİSTEYİ TEMİZLE",
+            command=self.clear_display,
+            width=130,
+            fg_color=self.colors["red"]
+        ).pack(
+            side="right",
+            padx=5
+        )
 
         table_card = self.create_card(
             self,
-            "PAKET LISTESI"
+            "CANLI PAKET KAYITLARI"
         )
 
-        table_card.pack(fill="both", expand=True)
+        table_card.pack(
+            fill="both",
+            expand=True
+        )
 
-        headers = [
-            "Paket No",
-            "Kaynak",
-            "Hedef",
-            "Tur",
-            "Boyut",
-            "Sifreleme",
-            "Durum"
-        ]
-
-        table = ctk.CTkFrame(
+        self.table = ctk.CTkTextbox(
             table_card,
-            fg_color="transparent"
+            wrap="none"
         )
 
-        table.pack(fill="x", padx=10, pady=10)
+        self.table.pack(
+            fill="both",
+            expand=True,
+            padx=12,
+            pady=12
+        )
 
-        for column, header in enumerate(headers):
+        self.table.insert(
+            "end",
+            "No   Zaman                 Kaynak       Hedef        Paket türü       Mod       Boyut\n"
+        )
 
-            table.grid_columnconfigure(column, weight=1)
+        self.table.insert(
+            "end",
+            "-" * 100 + "\n"
+        )
 
-            ctk.CTkLabel(
-                table,
-                text=header,
-                font=("Arial", 11, "bold"),
-                text_color=self.colors["cyan"]
-            ).grid(
-                row=0,
-                column=column,
-                padx=5,
-                pady=10,
-                sticky="ew"
+        self.after(
+            1000,
+            self._poll
+        )
+
+    def _events(self):
+
+        return list(
+            getattr(
+                self.root,
+                "packet_events",
+                []
+            ) or []
+        )
+
+    def refresh(self):
+
+        if not self.winfo_exists():
+            return
+
+        events = self._events()
+
+        source = self.filter_source.get()
+        packet_type = self.filter_type.get()
+
+        self.table.delete(
+            "1.0",
+            "end"
+        )
+
+        self.table.insert(
+            "end",
+            "No   Zaman                 Kaynak       Hedef        Paket türü       Mod       Boyut\n"
+        )
+
+        self.table.insert(
+            "end",
+            "-" * 100 + "\n"
+        )
+
+        shown = 0
+
+        for i, item in enumerate(events, 1):
+
+            if isinstance(item, dict):
+
+                src = str(
+                    item.get(
+                        "source",
+                        item.get("sender_id", "-")
+                    )
+                )
+
+                dst = str(
+                    item.get(
+                        "target",
+                        item.get("target_id", "-")
+                    )
+                )
+
+                packet = str(
+                    item.get(
+                        "type",
+                        item.get("packet_type", "UNKNOWN")
+                    )
+                )
+
+                mode = str(
+                    item.get("mode", "-")
+                )
+
+                size = item.get(
+                    "bytes",
+                    item.get("wire_bytes", 0)
+                )
+
+                stamp = str(
+                    item.get(
+                        "time",
+                        item.get("timestamp", "")
+                    )
+                )
+
+            else:
+                src = "-"
+                dst = "-"
+                packet = str(item)
+                mode = "-"
+                size = 0
+                stamp = ""
+
+            if source != "Tüm kaynaklar" and src != source:
+                continue
+
+            if packet_type != "Tüm türler" and packet_type not in packet:
+                continue
+
+            self.table.insert(
+                "end",
+                f"{i:<4} {stamp:<21} {src:<12} "
+                f"{dst:<12} {packet:<15} {mode:<9} {size}\n"
             )
 
-        ctk.CTkLabel(
-            table_card,
-            text="Henuz paket kaydi bulunmuyor.",
-            text_color=self.colors["muted"],
-            font=("Arial", 13)
-        ).pack(expand=True, pady=70)
+            shown += 1
 
-        ctk.CTkLabel(
-            table_card,
-            text="Gercek paket verileri ag entegrasyonundan sonra gosterilecek.",
-            text_color=self.colors["muted"],
-            font=("Arial", 10)
-        ).pack(pady=(0, 20))
+        if shown == 0:
 
+            self.table.insert(
+                "end",
+                "Henüz paket kaydı yok. Haberleşme sayfasından bağlantı/mesaj/PDF testi yapın.\n"
+            )
+
+    def clear_display(self):
+
+        events = getattr(
+            self.root,
+            "packet_events",
+            None
+        )
+
+        if isinstance(events, list):
+            events.clear()
+
+        self.refresh()
+
+    def _poll(self):
+
+        if not self.winfo_exists():
+            return
+
+        self.refresh()
+
+        self.after(
+            1200,
+            self._poll
+        )
