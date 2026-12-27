@@ -1,3 +1,4 @@
+
 import tkinter as tk
 import customtkinter as ctk
 
@@ -137,15 +138,9 @@ class OverviewPage(BasePage):
             if getattr(client, "connected", False)
         )
 
-        server = getattr(
-            self.root,
-            "server",
-            None
-        )
+        server = getattr(self.root, "server", None)
 
-        server_running = bool(
-            server and getattr(server, "is_running", False)
-        )
+        server_running = server is not None
 
         sent = getattr(
             self.root,
@@ -194,7 +189,7 @@ class OverviewPage(BasePage):
             )
         )
 
-        self._draw()
+        self._draw_topology()
 
         self.after(1000, self.refresh)
 
@@ -228,8 +223,7 @@ class OverviewPage(BasePage):
 
         return f"{value / (1024 * 1024):.2f} MB"
 
-    def _draw_chart(self):
-    # mevcut çizim kodların
+    def _draw_topology(self):
 
         canvas = self.canvas
         canvas.delete("all")
@@ -270,13 +264,7 @@ class OverviewPage(BasePage):
             ),
             (
                 "SUNUCU",
-                bool(
-                    server and getattr(
-                        server,
-                        "is_running",
-                        False
-                    )
-                )
+                server is not None
             ),
             (
                 "CLIENT-02",
